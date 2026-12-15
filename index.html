@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive, dependency-free 3D dice roller built with HTML, CSS and JavaScript for browser board games.">
+  <title>3D Dice Roll Animation – Vanilla JavaScript Demo</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><span class="eyebrow">VANILLA HTML · CSS · JAVASCRIPT</span><h1>3D Dice Roll Animation</h1><p>A reusable, dependency-free dice roller for browser board games.</p></header>
+    <section class="demo" aria-label="Interactive dice roller">
+      <div class="scene" aria-hidden="true"><div class="dice" id="dice">
+        <div class="face front" data-value="1"></div>
+        <div class="face right" data-value="2"></div>
+        <div class="face top" data-value="3"></div>
+        <div class="face bottom" data-value="4"></div>
+        <div class="face left" data-value="5"></div>
+        <div class="face back" data-value="6"></div>
+      </div></div>
+      <p class="result" id="result" role="status" aria-live="polite">Ready to roll</p>
+      <button id="roll" type="button">Roll dice</button>
+    </section>
+    <section class="details"><h2>How it works</h2><p>Six CSS faces form a cube in 3D space. JavaScript selects a random result from one to six, then rotates the cube until the corresponding face points toward the viewer. The animation illustrates the result rather than simulating physical dice collisions.</p><p>The demo uses no libraries and respects reduced-motion preferences.</p><h2>Use in a board game</h2><p>Try a complete browser board game on Yabaaa: <a href="https://yabaaa.com/bg/игри/не-се-сърди-човече/">Play Ludo (Не се сърди човече) on Yabaaa</a>. This demo is an independent example, not the production game's source code.</p><p><a href="https://github.com/ptilev/3d-dice-roll-animation">View source on GitHub</a> · MIT License</p></section>
+  </main>
+</body>
+</html>
