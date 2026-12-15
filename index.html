@@ -3,10 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="An interactive, dependency-free 3D dice roller built with HTML, CSS and JavaScript for browser board games.">
-  <title>3D Dice Roll Animation – Vanilla JavaScript Demo</title>
+  <meta name="description" content="Build a 3D dice roller with HTML, CSS and JavaScript. Try the interactive demo and learn how to integrate dice, turns and legal moves into a Ludo-style game.">
+  <title>3D Dice Roll Animation – Demo and Ludo Implementation Guide</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
+  <style>
+    .details h2 { margin-top: 36px; }
+    .details h3 { font-size: 1.05rem; margin: 24px 0 6px; }
+    .details pre { background: #fff; border: 1px solid #d5e0e6; border-radius: 10px; padding: 16px; overflow-x: auto; font-size: .86rem; line-height: 1.55; }
+    .details code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .details li { margin-bottom: 6px; }
+    .details nav { display:flex; flex-wrap:wrap; gap: 8px 18px; padding: 12px 0; }
+  </style>
 </head>
 <body>
   <main>
@@ -23,7 +31,88 @@
       <p class="result" id="result" role="status" aria-live="polite">Ready to roll</p>
       <button id="roll" type="button">Roll dice</button>
     </section>
-    <section class="details"><h2>How it works</h2><p>Six CSS faces form a cube in 3D space. JavaScript selects a random result from one to six, then rotates the cube until the corresponding face points toward the viewer. The animation illustrates the result rather than simulating physical dice collisions.</p><p>The demo uses no libraries and respects reduced-motion preferences.</p><h2>Use in a board game</h2><p>Try a complete browser board game on Yabaaa: <a href="https://yabaaa.com/bg/игри/не-се-сърди-човече/">Play Ludo (Не се сърди човече) on Yabaaa</a>. This demo is an independent example, not the production game's source code.</p><p><a href="https://github.com/ptilev/3d-dice-roll-animation">View source on GitHub</a> · MIT License</p></section>
+    <section class="details" aria-label="Dice and Ludo implementation guide">
+      <nav aria-label="Tutorial sections"><a href="#rules">Ludo rules</a><a href="#implementation">Dice implementation</a><a href="#integration">Game integration</a><a href="#testing">Testing</a></nav>
+      <h2 id="rules">How to play Ludo</h2>
+      <p>Ludo is a race game typically played by two to four players. Each player controls four pieces and tries to bring them all home before the others. In the Bulgarian game Не се сърди човече, the same general idea is used, with its own rule variations.</p>
+      <ol>
+        <li><strong>Start:</strong> Keep four pieces in each player's base. A six usually allows a piece to enter the board.</li>
+        <li><strong>Move:</strong> Choose one eligible piece and advance it by the number rolled.</li>
+        <li><strong>Capture:</strong> Landing on an opponent's piece can send it back to base. Protected squares and blocking rules vary.</li>
+        <li><strong>Extra turn:</strong> A six commonly grants another roll.</li>
+        <li><strong>Finish:</strong> Move each piece into its home area; many versions require an exact roll. The first player to finish all four wins.</li>
+      </ol>
+      <p>Decide your rule set before coding: safe squares, consecutive sixes, repeated attempts to leave base and restrictions inside the home lane can differ between versions.</p>
+      <h2 id="implementation">Build the 3D dice roller step by step</h2>
+      <p>This demonstration uses a visual cube, not a physical simulation. The result is generated first, and the animation then reveals that result. No libraries or build tools are needed.</p>
+      <h3>1. Create the HTML structure</h3>
+      <p>The six faces are placed inside a cube, which sits inside a perspective container. A button starts a roll and a live region announces the result to assistive technology.</p>
+<pre><code>&lt;div class=&quot;scene&quot; aria-hidden=&quot;true&quot;&gt;
+  &lt;div class=&quot;dice&quot; id=&quot;dice&quot;&gt;
+    &lt;div class=&quot;face front&quot; data-value=&quot;1&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;face right&quot; data-value=&quot;2&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;face top&quot; data-value=&quot;3&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;face bottom&quot; data-value=&quot;4&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;face left&quot; data-value=&quot;5&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;face back&quot; data-value=&quot;6&quot;&gt;&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+&lt;p id=&quot;result&quot; role=&quot;status&quot; aria-live=&quot;polite&quot;&gt;Ready to roll&lt;/p&gt;
+&lt;button id=&quot;roll&quot; type=&quot;button&quot;&gt;Roll dice&lt;/button&gt;</code></pre>
+      <h3>2. Position the six faces with CSS</h3>
+      <p>Use <code>perspective</code> on the scene and <code>transform-style: preserve-3d</code> on the cube. Move each face half the cube width away from its center, rotating it into position first. The following excerpt shows three faces; the full stylesheet includes all six and a pip grid.</p>
+<pre><code>.scene { perspective: 650px; }
+.dice { transform-style: preserve-3d; }
+.front { transform: translateZ(calc(var(--size)/2)); }
+.right { transform: rotateY(90deg) translateZ(calc(var(--size)/2)); }
+.top { transform: rotateX(90deg) translateZ(calc(var(--size)/2)); }</code></pre>
+      <h3>3. Choose a result in JavaScript</h3>
+      <p>For a casual board game, the following expression produces an integer from one to six. It is not intended for cryptographic or security-sensitive applications.</p>
+<pre><code>const value = Math.floor(Math.random() * 6) + 1;</code></pre>
+      <h3>4. Map the result to a cube orientation</h3>
+      <p>Each value maps to a pair of X and Y rotations. With the face arrangement above, these are the orientations that bring the chosen face forward.</p>
+<pre><code>const angles = {
+  1: [0, 0],   2: [0, -90], 3: [-90, 0],
+  4: [90, 0],  5: [0, 90],  6: [0, 180]
+};</code></pre>
+      <h3>5. Animate and announce the result</h3>
+      <p>The included script adds full rotations before settling on the chosen orientation. It uses the Web Animations API and waits for the animation to finish. While rolling, the button is disabled to prevent overlapping rolls. If the user prefers reduced motion, the cube immediately displays the final face. If animation fails, the result is still shown.</p>
+      <p>Explore the complete <a href="https://github.com/ptilev/3d-dice-roll-animation/blob/main/script.js">JavaScript implementation</a> and <a href="https://github.com/ptilev/3d-dice-roll-animation/blob/main/style.css">CSS stylesheet</a> for the runnable code.</p>
+      <h2 id="integration">Integrating the dice into a Ludo browser game</h2>
+      <p>A full game needs a separate rules engine. Keep the visual dice component independent from the board state, so the animation never decides whether a move is legal.</p>
+      <ol>
+        <li><strong>Represent the board:</strong> Define an ordered route for each color, from its starting square through the shared track and private home lane.</li>
+        <li><strong>Track the pieces:</strong> Store each piece's owner and route position. Use a separate state for pieces still in base.</li>
+        <li><strong>Manage turns:</strong> Track the current player, the rolled value and whether the game is rolling, awaiting a move or finished.</li>
+        <li><strong>Find legal moves:</strong> Check entry requirements, occupied squares, captures and exact finishes according to the chosen rules.</li>
+        <li><strong>Apply one move:</strong> Update the game state, handle captures, detect a win and determine whether the player rolls again or passes the turn.</li>
+        <li><strong>Render:</strong> Update the board from the state and highlight only legal choices.</li>
+      </ol>
+      <h3>Example: represent the turn state</h3>
+      <p>The following example is a starting point for a future game engine, not code required by the working demo.</p>
+<pre><code>const game = {
+  currentPlayer: 0,
+  phase: &#x27;awaiting-roll&#x27;,
+  rolledValue: null,
+  players: Array.from({ length: 4 }, () =&gt; ({
+    pieces: Array.from({ length: 4 }, () =&gt; ({ progress: -1 }))
+  }))
+};
+// progress = -1 means the piece is still in base.</code></pre>
+      <h3>Connect the animation to the game engine</h3>
+      <p>When adapting the component, expose the chosen value to your rules engine after the animation settles. Calculate legal moves from that same value; do not generate a second random number. If there are no legal moves, follow your rule set for passing or repeating a turn. A full board and rules engine are outside the scope of this repository.</p>
+      <h2 id="testing">Common mistakes and testing</h2>
+      <ul>
+        <li>Ensure each of the six possible results matches the visible face.</li>
+        <li>Prevent multiple rolls during one animation or while a move is pending.</li>
+        <li>Verify that pieces cannot exceed their final route position when exact finishing is required.</li>
+        <li>Test captures, protected squares and extra turns separately from the animation.</li>
+        <li>Check keyboard controls, result announcements and reduced-motion behavior.</li>
+      </ul>
+      <h2>Play a complete game</h2>
+      <p>To see a full browser board game with its own rules, local play and computer opponents, <a href="https://yabaaa.com/bg/игри/не-се-сърди-човече/">play Ludo (Не се сърди човече) on Yabaaa</a>. The site also provides its specific rules and printable board game resources. This tutorial is a standalone educational implementation, not the production game's source code.</p>
+      <p><a href="https://github.com/ptilev/3d-dice-roll-animation">View source on GitHub</a> · MIT License</p>
+    </section>
   </main>
 </body>
 </html>
